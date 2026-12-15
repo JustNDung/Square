@@ -1,12 +1,14 @@
 # Square
 
-Paint a path across **240 offline levels on 40 islands**. Choose from 54 characters, chase the shortest routes, or build a puzzle in the workshop. The original 24 levels keep their numbers and your saved scores.
+Slide across each island and paint every open tile without crossing your trail. Square has **240 offline levels on 40 islands**, **54 character skins** and a [Workshop](#workshop) for building and sharing puzzles. The original 24 levels keep their numbers and your saved scores.
 
 ![Square home screen](Docs/home.png)
 
 ## Play
 
-Extract the whole Windows ZIP and open **Square.exe**. Keep the executable, DLLs, and data folders together. No server or account is required.
+**Windows x64** — Extract `Square-Workshop-Windows-x64.zip` and open **Square.exe**. Keep the executable, DLLs and data folders together. If you already have the unpacked Workshop build in your project, run `Builds/Windows-Workshop/Square.exe`.
+
+**From a fresh clone** — The repository includes the Unity project. Follow [Build from source](#build-from-source) to play in the editor or create a Windows build. No game server or account is required.
 
 | Action | Controls |
 | --- | --- |
@@ -46,7 +48,17 @@ Open **Workshop → Boards** to choose one of six autosaved drafts. An existing 
 - **Test board** checks for a solution before play. The pencil returns to your draft with its edit history intact. Test runs leave campaign scores unchanged.
 - **Share → Copy code** copies a solvable puzzle to the clipboard. Send the code to another player. **Share → Paste code** checks the clipboard and replaces the current board only if the puzzle passes validation. Undo restores the previous draft. Sharing works offline.
 
-Try the eight-move puzzle shown above by copying `SQ1:S..o./..#../-.!.v/..#../.o..T` and selecting **Paste code**.
+#### Try an eight-move puzzle
+
+1. Choose a spare slot in **Workshop → Boards**. Pasting replaces the selected draft.
+2. Copy the entire line below, including the `SQ1:` prefix.
+
+   ```text
+   SQ1:S..o./..#../-.!.v/..#../.o..T
+   ```
+
+3. Choose **Share → Paste code**, then **Test board**. Can you paint every tile in eight moves?
+4. Use the pencil to return to the editor. Choose **Undo** to restore the previous draft during the same session.
 
 ## Build from source
 
@@ -71,6 +83,8 @@ $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe'
 | Location | Responsibility |
 | --- | --- |
 | `Assets/Scripts/Puzzle` | Pure C# board rules, immutable positions, run history, solver and campaign layouts |
+| [WorkshopDraft.cs](Assets/Scripts/Puzzle/WorkshopDraft.cs) | Tile placement, resizing, edit history, board codes and validation |
+| [WorkshopBook.cs](Assets/Scripts/Coast/WorkshopBook.cs) | Draft slots, current selection and autosave through local preferences |
 | `Assets/Scripts/InitScene` | Safe-area sizing, menus, level selection and screen transitions |
 | `Assets/Scripts/Coast` | Board rendering, input, animation, audio, progress and workshop |
 | `Assets/Resources/Coast` | Original illustrations, control sprites and licensed typeface |
