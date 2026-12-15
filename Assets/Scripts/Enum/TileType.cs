@@ -8,5 +8,6 @@
     Up,
     Down,
     Horizontal,
-    Vertical
+    Vertical,
+    Dock
 }

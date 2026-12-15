@@ -9,7 +9,7 @@ namespace Square.Coast
     {
         readonly Board board;
         readonly Image[] cells;
-        public readonly Image Cat;
+        public readonly Image Cat, Twin;
         public readonly float Pitch;
         public readonly RectTransform Tray;
 
@@ -25,6 +25,11 @@ namespace Square.Coast
                 cells[i] = Cell(Tray, board[i], v.x, v.y, Pitch);
             }
             Cat = Pic(Tray, "cat", 0, 0, Pitch * .93f, Pitch * .93f);
+            if (board.Paired)
+            {
+                Twin = Pic(Tray, "cat", 0, 0, Pitch * .88f, Pitch * .88f);
+                Pic(Twin.transform, "i-star", Pitch * .32f, Pitch * .31f, Pitch * .38f, Pitch * .38f);
+            }
             Show(board.Start);
         }
 
@@ -35,6 +40,7 @@ namespace Square.Coast
                 TileType.Obstacle => "rock",
                 TileType.Teleport => "gate",
                 TileType.None => "tile",
+                TileType.Dock => "dock",
                 _ => "arrow"
             };
             var image = Pic(parent, texture, x, y, pitch, pitch);
@@ -55,16 +61,23 @@ namespace Square.Coast
 
         public void Paint(int i)
         {
-            if (board[i] == TileType.None) cells[i].sprite = Art("paint");
+            if (board[i] == TileType.None || board[i] == TileType.Dock) cells[i].sprite = Art("paint");
         }
 
         public void Show(Position state)
         {
             for (int i = 0; i < board.Size; i++)
-                if (board[i] == TileType.None) cells[i].sprite = Art(state.Contains(i) ? "paint" : "tile");
+                if (board[i] == TileType.None || board[i] == TileType.Dock)
+                    cells[i].sprite = Art(state.Contains(i) ? "paint" : board[i] == TileType.Dock ? "dock" : "tile");
             Cat.rectTransform.anchoredPosition = Center(state.Head) + Vector2.up*Pitch*.08f;
             Cat.transform.localScale = Vector3.one;
             Cat.sprite = Art(board.Complete(state) ? "happy" : "cat");
+            if (Twin)
+            {
+                Twin.rectTransform.anchoredPosition = Center(state.Twin) + Vector2.up*Pitch*.08f;
+                Twin.transform.localScale = Vector3.one;
+                Twin.sprite = Cat.sprite;
+            }
         }
     }
 }

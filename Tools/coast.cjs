@@ -118,3 +118,6 @@ for (const [name,d] of Object.entries(icons)) {
  const solid = ['play','levels','pause','home','lock','star'].includes(name)
  render('i-'+name,100,100,p(d,name=='star'?'#ffcf39':solid?ink:'none',ink,solid?7:11),2)
 }
+render('dock',160,160,box(5,5,150,151,26,'#228eae')+box(5,4,150,138,25,'#6ef3ec')+
+ e(80,41,12,12,ink)+e(80,41,5,5,'#6ef3ec')+
+ p('M80 56 V110 M61 65 H99 M39 84 Q46 109 80 112 Q115 109 121 84 M34 95 L39 80 L53 88 M107 88 L121 80 L126 95','none',ink,9),2)

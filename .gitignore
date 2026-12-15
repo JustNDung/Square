@@ -79,3 +79,4 @@ crashlytics-build.properties
 /Tools/node_modules/
 /smoke.log
 /build.log
+!/Tests/Rules.csproj

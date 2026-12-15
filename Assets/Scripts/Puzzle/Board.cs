@@ -8,19 +8,22 @@ namespace Square.Puzzle
     public readonly struct Position : IEquatable<Position>
     {
         public readonly int Head;
+        public readonly int Twin;
         public readonly ulong Ink;
 
-        public Position(int head, ulong ink) { Head = head; Ink = ink; }
+        public Position(int head, ulong ink, int twin = -1) { Head = head; Ink = ink; Twin = twin; }
         public bool Contains(int cell) => (Ink & (1UL << cell)) != 0;
-        public bool Equals(Position other) => Head == other.Head && Ink == other.Ink;
+        public bool Equals(Position other) => Head == other.Head && Ink == other.Ink && Twin == other.Twin;
         public override bool Equals(object obj) => obj is Position other && Equals(other);
-        public override int GetHashCode() => (Ink.GetHashCode() * 397) ^ Head;
+        public override int GetHashCode() => (Ink.GetHashCode() * 397) ^ Head ^ (Twin << 6);
     }
 
     // Bit i is the cell at (i % Width, i / Width), counting from the top left.
     public sealed class Board
     {
-        public const string Symbols = ".#o><^v-|";
+        public const string Symbols = ".#o><^v-|!";
+        public bool HasDocks { get; }
+        public bool Paired => Start.Twin >= 0;
         readonly TileType[] cells;
         readonly int[] exits;
         readonly ulong goal;
@@ -39,7 +42,7 @@ namespace Square.Puzzle
             if (Width == 0 || Width * rows.Length > 64) throw new ArgumentException("Invalid size");
             cells = new TileType[Width * rows.Length];
             exits = new int[Size];
-            int i = 0, start = -1, portal = -1;
+            int i = 0, start = -1, portal = -1, twin = -1;
             foreach (string row in rows)
             {
                 if (row.Length != Width) throw new ArgumentException("Uneven rows");
@@ -50,10 +53,16 @@ namespace Square.Puzzle
                         if (start >= 0) throw new ArgumentException("Only one start allowed");
                         start = i;
                     }
-                    int code = symbol == 'S' ? 0 : Symbols.IndexOf(symbol);
+                    if (symbol == 'T')
+                    {
+                        if (twin >= 0) throw new ArgumentException("Only one twin allowed");
+                        twin = i;
+                    }
+                    int code = symbol == 'S' || symbol == 'T' ? 0 : Symbols.IndexOf(symbol);
                     if (code < 0) throw new ArgumentException("Unknown cell");
                     cells[i] = (TileType)code;
-                    if (cells[i] == TileType.None)
+                    if (cells[i] == TileType.Dock) HasDocks = true;
+                    if (cells[i] == TileType.None || cells[i] == TileType.Dock)
                     {
                         goal |= 1UL << i;
                         Total++;
@@ -67,8 +76,8 @@ namespace Square.Puzzle
                 }
             }
             if (portal >= 0) throw new ArgumentException("Pair the portals");
-            if (start < 0 || Total < 2) throw new ArgumentException("Add a start and a tile");
-            Start = new Position(start, 1UL << start);
+            if (start < 0 || Total < (twin >= 0 ? 3 : 2)) throw new ArgumentException("Add a start and a tile");
+            Start = new Position(start, (1UL << start) | (twin < 0 ? 0UL : 1UL << twin), twin);
         }
 
         static bool Allows(TileType tile, Direction d)
@@ -77,7 +86,16 @@ namespace Square.Puzzle
             return tile != TileType.Obstacle && tile != (horizontal ? TileType.Vertical : TileType.Horizontal);
         }
 
-        public Position Slide(Position p, Direction d, List<int> path = null)
+        public Position Slide(Position p, Direction d, List<int> path = null, List<int> twinPath = null)
+        {
+            // The leader reserves its trail first. A parked character also blocks special cells.
+            var first = Trace(p, d, path);
+            if (!Paired || Complete(first)) return first;
+            var second = Trace(new Position(first.Twin, first.Ink, first.Head), d, twinPath);
+            return new Position(second.Twin, second.Ink, second.Head);
+        }
+
+        Position Trace(Position p, Direction d, List<int> path)
         {
             if (!Allows(cells[p.Head], d)) return p;
             int head = p.Head;
@@ -90,16 +108,18 @@ namespace Square.Puzzle
                     (d == Direction.Left && head % Width == 0)) break;
                 int next = head + (d == Direction.Right ? 1 : d == Direction.Left ? -1 :
                                    d == Direction.Up ? -Width : Width);
-                if (next < 0 || next >= Size || (ink & (1UL << next)) != 0 || !Allows(cells[next], d)) break;
+                if (next < 0 || next >= Size || next == p.Twin || (ink & (1UL << next)) != 0 ||
+                    !Allows(cells[next], d) || (cells[next] == TileType.Teleport && exits[next] == p.Twin)) break;
                 head = next;
                 path?.Add(head);
                 specialSteps++;
                 switch (cells[head])
                 {
+                    case TileType.Dock:
                     case TileType.None:
                         ink |= 1UL << head;
                         specialSteps = 0;
-                        if (ink == goal) return new Position(head, ink);
+                        if (ink == goal || cells[head] == TileType.Dock) return new Position(head, ink, p.Twin);
                         break;
                     case TileType.Teleport:
                         head = exits[head];
@@ -111,7 +131,10 @@ namespace Square.Puzzle
                     case TileType.Right: d = Direction.Right; break;
                 }
             }
-            return specialSteps >= Size * 4 ? p : new Position(head, ink);
+            if (specialSteps < Size * 4 && (head != p.Head || ink != p.Ink))
+                return new Position(head, ink, p.Twin);
+            path?.Clear();
+            return p;
         }
     }
 }

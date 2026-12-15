@@ -22,7 +22,17 @@ Check(new Run(new Board("S.v/##.")).Move(Direction.Right).Last() == 5, "Turn");
 Check(new Run(new Board("So#/###/#o.")).Move(Direction.Right).SequenceEqual(new[] {1,7,8}), "Portal");
 Check(new Run(new Board("S|./...")).Move(Direction.Right) == null, "Rail");
 Check(new Run(new Board("S>v/#^</...")).Move(Direction.Right) == null, "Cycle rejected");
-foreach (string invalid in new[] { "S", "S.S", "S../..", "S.o", "..", "S?." })
+var twins = new Run(new Board("S!./T.."));
+var trail = new System.Collections.Generic.List<int>();
+Check(twins.Move(Direction.Right, trail).SequenceEqual(new[] {1}), "Dock stops leader");
+Check(trail.SequenceEqual(new[] {4,5}) && twins.State.Twin == 5, "Twin moves independently");
+twins.Move(Direction.Right);
+Check(twins.Won, "Shared goal");
+twins.Undo();
+Check(twins.State.Head == 1 && twins.State.Twin == 5 && !twins.Won, "Rewind pair");
+var solo = new Run(new Board("S##/T.."));
+Check(solo.Move(Direction.Right).Count == 0 && solo.Won, "Twin can move alone");
+foreach (string invalid in new[] { "S", "S.S", "S../..", "S.o", "..", "S?.", "ST", "STT." })
 {
     bool rejected = false;
     try { _ = new Board(invalid); }
