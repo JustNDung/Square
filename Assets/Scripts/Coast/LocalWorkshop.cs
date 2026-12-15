@@ -10,7 +10,6 @@ namespace Square.Coast
     public sealed class LocalWorkshop : MonoBehaviour
     {
         const int Side = 5;
-        const string Key = "coast.draft";
         const string Tools = ".#S>o-";
         static readonly string[] ToolNames = { "Erase", "Rock", "Start", "Arrow", "Portal", "Rail" };
         readonly RectTransform[] slots = new RectTransform[Side*Side];
@@ -23,7 +22,7 @@ namespace Square.Coast
         public void Open(InitSceneUIManager owner)
         {
             app = owner;
-            string saved = PlayerPrefs.GetString(Key, "");
+            string saved = Progress.Draft;
             layout = (saved.Length == Side*Side && saved.Count(c => c == 'S') == 1 &&
                 saved.All(c => c == 'S' || Board.Symbols.Contains(c.ToString())) ? saved : "S".PadRight(Side*Side, '.')).ToCharArray();
             ActionButton(transform, "", "home", -264, 438, 90, 90, app.Home);
@@ -37,6 +36,7 @@ namespace Square.Coast
             {
                 int cell = i;
                 var hit = Pic(transform, null, (i%Side-2)*98, 30+(2-i/Side)*98, 98, 98);
+                hit.name = "Cell " + i;
                 hit.color = Color.clear;
                 hit.raycastTarget = true;
                 var b = hit.gameObject.AddComponent<Button>();
@@ -77,7 +77,13 @@ namespace Square.Coast
             foreach (Transform old in slot) Destroy(old.gameObject);
             bool cat = layout[i] == 'S';
             var kind = cat ? TileType.None : (TileType)Board.Symbols.IndexOf(layout[i]);
-            BoardView.Cell(slot, kind, 0, 0, 98);
+            var cell = BoardView.Cell(slot, kind, 0, 0, 98);
+            var button = slot.GetComponent<Button>();
+            button.targetGraphic = cell;
+            var colors = button.colors;
+            colors.selectedColor = new Color(.6f, .95f, 1);
+            colors.highlightedColor = new Color(.75f, .95f, 1);
+            button.colors = colors;
             if (cat) Pic(slot, "cat", 0, 5, 88, 88);
         }
 
@@ -116,8 +122,7 @@ namespace Square.Coast
 
         void Save()
         {
-            PlayerPrefs.SetString(Key, new string(layout));
-            PlayerPrefs.Save();
+            Progress.Draft = new string(layout);
         }
 
         void Test()

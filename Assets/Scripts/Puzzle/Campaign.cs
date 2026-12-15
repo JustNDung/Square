@@ -36,4 +36,3 @@ namespace Square.Puzzle
         };
     }
 }
-

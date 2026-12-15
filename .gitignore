@@ -76,3 +76,6 @@ crashlytics-build.properties
 *.slnx
 /Tests/bin/
 /Tests/obj/
+/Tools/node_modules/
+/smoke.log
+/build.log

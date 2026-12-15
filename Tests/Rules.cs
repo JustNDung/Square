@@ -22,8 +22,19 @@ Check(new Run(new Board("S.v/##.")).Move(Direction.Right).Last() == 5, "Turn");
 Check(new Run(new Board("So#/###/#o.")).Move(Direction.Right).SequenceEqual(new[] {1,7,8}), "Portal");
 Check(new Run(new Board("S|./...")).Move(Direction.Right) == null, "Rail");
 Check(new Run(new Board("S>v/#^</...")).Move(Direction.Right) == null, "Cycle rejected");
+foreach (string invalid in new[] { "S", "S.S", "S../..", "S.o", "..", "S?." })
+{
+    bool rejected = false;
+    try { _ = new Board(invalid); }
+    catch (ArgumentException) { rejected = true; }
+    Check(rejected, "Invalid map accepted " + invalid);
+}
+var blocked = new Board("S../###/...");
+Check(Solver.Distance(blocked, blocked.Start, out _, out _) == -1, "Detect dead end");
+var full = new Board("S......./......../......../......../......../......../......../........");
+var edge = full.Slide(full.Slide(full.Start, Direction.Right), Direction.Down);
+Check(edge.Contains(63) && edge.Head == 63, "Last cell in 64-bit board");
 Console.WriteLine("Rules passed");
-
 
 Check(Campaign.Levels.Length == Campaign.PerIsland * Campaign.Islands.Length, "Island size");
 var random = new Random(42);
