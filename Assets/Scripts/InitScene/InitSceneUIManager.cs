@@ -1,19 +1,183 @@
+using System;
+using Square.Coast;
+using Square.Puzzle;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using static Square.Coast.CoastUI;
 
-public class InitSceneUIManager : MonoBehaviour
+public sealed class InitSceneUIManager : MonoBehaviour
 {
-    public void OnClickPlayButton()
+    RectTransform sea, safe, page;
+    CanvasScaler scaler;
+    Rect previousSafe;
+    Vector2 previousSize;
+    Action back;
+    Image mascot;
+    PlaySession session;
+    public int Island { get; private set; }
+
+
+    void Start()
     {
-        SceneLoader.Instance.LoadScene("GamePlay");
+        Application.targetFrameRate = 60;
+        Chimes.Init(gameObject);
+        scaler = GetComponent<CanvasScaler>();
+        sea = Pic(transform, "sea", 0, 0, 2048, 1152).rectTransform;
+        safe = Node(transform, "Safe area", 0, 0, 670, 1010);
+        Fit();
+        Home();
     }
-    
-    public void OnClickWorkshopButton()
+
+    void Fit()
     {
-        SceneLoader.Instance.LoadScene("LevelEditor");
+        Rect area = Screen.safeArea;
+        Vector2 size = new Vector2(Screen.width, Screen.height);
+        if (area == previousSafe && size == previousSize) return;
+        previousSafe = area;
+        previousSize = size;
+        float scale = Mathf.Max(.01f, Mathf.Min(area.width / 670, area.height / 1010));
+        scaler.scaleFactor = scale;
+        safe.anchoredPosition = (area.center - size * .5f) / scale;
+        sea.sizeDelta = new Vector2(2048, 1152) * Mathf.Max(size.x / 2048, size.y / 1152) / scale;
     }
-    
-    public void OnClickChaptersButton()
+
+    void Update()
     {
-        SceneLoader.Instance.LoadScene("LevelList");
-    }   
+        Fit();
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1))
+        {
+            back?.Invoke();
+            return;
+        }
+        if (session) session.ReadControls();
+        if (mascot && Chimes.Motion)
+        {
+            float t = Time.unscaledTime;
+            mascot.rectTransform.anchoredPosition = Vector2.up * (44 + 9 * Mathf.Sin(t * 2.8f));
+            mascot.transform.localEulerAngles = Vector3.forward * (5 * Mathf.Sin(t * 1.8f));
+            mascot.sprite = Art(t % 3.7f < .13f ? "blink" : "cat");
+        }
+    }
+
+    public RectTransform Page(string name, Action onBack)
+    {
+        if (page)
+        {
+            page.gameObject.SetActive(false);
+            Destroy(page.gameObject);
+        }
+        mascot = null;
+        session = null;
+        back = onBack;
+        EventSystem.current.sendNavigationEvents = true;
+        page = Node(safe, name, 0, 0, 670, 1010);
+        return page;
+    }
+
+    public void Home()
+    {
+        Page("Home", Quit);
+        int cleared = Progress.Cleared;
+        Island = Mathf.Min(cleared / Campaign.PerIsland, Campaign.Islands.Length - 1);
+        ActionButton(page, "", "close", -269, 439, 85, 85, Quit);
+        ActionButton(page, "", Chimes.Enabled ? "sound" : "mute", 269, 439, 85, 85, Settings);
+        Pic(page, "title", 0, 280, 665, 210);
+        Pic(page, "dark", 0, -65, 385, 104);
+        for (int i = -1; i <= 1; i++) Pic(page, i > 0 ? "tile" : "paint", i*117, -60, 117, 77);
+        mascot = Pic(page, "cat", 0, 44, 218, 218);
+        Pic(page, "spark", -165, 80, 68, 68);
+        Pic(page, "spark", 146, 112, 54, 54);
+        Pic(page, "spark", 183, 65, 32, 32);
+        bool finished = cleared == Campaign.Levels.Length;
+        var play = ActionButton(page, cleared == 0 ? "PLAY" : finished ? "REPLAY" : "CONTINUE",
+            "play", 0, -220, 420, 123, () => StartLevel(finished ? 0 : cleared), "gold", 56);
+        ActionButton(page, "Levels", "levels", -139, -348, 260, 91, () => Levels(Island));
+        ActionButton(page, "Workshop", "edit", 139, -348, 260, 91, Workshop);
+        Label(page, $"{cleared} / {Campaign.Levels.Length} levels cleared", 0, -438, 29, 480, true);
+        Focus(play);
+    }
+
+    void Settings()
+    {
+        Page("Settings", Home);
+        Pic(page, "panel", 0, 0, 560, 625);
+        Label(page, "Settings", 0, 220, 58, 450);
+        var sound = ActionButton(page, Chimes.Enabled ? "Sound on" : "Sound off",
+            Chimes.Enabled ? "sound" : "mute", 0, 83, 417, 91, () => Toggle("sound", Chimes.Enabled), "ice");
+        ActionButton(page, Chimes.Motion ? "Motion on" : "Motion off", null, 0, -30, 417, 91,
+            () => Toggle("motion", Chimes.Motion), "ice");
+        ActionButton(page, "Done", "check", 0, -189, 350, 101, Home, "gold", 42);
+        Focus(sound);
+    }
+
+    void Toggle(string key, bool wasOn)
+    {
+        PlayerPrefs.SetInt("coast." + key, wasOn ? 0 : 1);
+        PlayerPrefs.Save();
+        Settings();
+    }
+
+    void Quit()
+    {
+        Page("Quit", Home);
+        Pic(page, "panel", 0, 0, 535, 326);
+        Label(page, "Leave Square?", 0, 68, 56, 480);
+        var stay = ActionButton(page, "Stay", null, -116, -59, 207, 92, Home, "gold");
+        ActionButton(page, "Quit", null, 116, -59, 207, 92, () => Application.Quit());
+        Focus(stay);
+    }
+
+    public void Levels(int island)
+    {
+        Page("Levels", Home);
+        Island = island;
+        ActionButton(page, "", "home", -264, 432, 90, 90, Home);
+        Pic(page, "panel", 0, 0, 600, 715);
+        Label(page, $"ISLAND {island+1}", 0, 276, 31, 340);
+        Label(page, Campaign.Islands[island], 0, 210, 58, 485);
+        int cleared = Progress.Cleared;
+        Button first = null;
+        for (int slot = 0; slot < Campaign.PerIsland; slot++)
+        {
+            int index = island*Campaign.PerIsland + slot;
+            bool locked = index > cleared;
+            int best = Progress.Best(index);
+            var b = ActionButton(page, locked ? "" : (index+1).ToString(), locked ? "lock" : null,
+                (slot%3 - 1)*172, 58 - slot/3*172, 147, 145, () => StartLevel(index),
+                locked ? "ice" : best > 0 ? "mint" : "gold", 55);
+            b.interactable = !locked;
+            if (best > 0)
+            {
+                int par = Par(new Board(Campaign.Levels[index]));
+                Pic(b.transform, best <= par ? "i-star" : "i-check", 49, 49, 48, 48);
+            }
+            if (index == cleared || (!locked && !first)) first = b;
+        }
+        Label(page, "Gold star for matching par", 0, -266, 30, 495);
+        var prev = ActionButton(page, "", "back", -176, -428, 109, 89, () => Levels(island-1));
+        prev.interactable = island > 0;
+        var next = ActionButton(page, "", "right", 176, -428, 109, 89, () => Levels(island+1));
+        next.interactable = island+1 < Campaign.Islands.Length;
+        Label(page, $"{island+1} / {Campaign.Islands.Length}", 0, -429, 39, 180, true);
+        Focus(first ? first : prev);
+    }
+
+    public static int Par(Board board) => Solver.Distance(board, board.Start, out _, out _);
+
+    public void StartLevel(int index, string custom = null)
+    {
+        if (index >= 0) Island = index / Campaign.PerIsland;
+        var board = new Board(custom ?? Campaign.Levels[index]);
+        Page("Game", () => session.Back());
+        Focus(null);
+        EventSystem.current.sendNavigationEvents = false;
+        session = page.gameObject.AddComponent<PlaySession>();
+        session.Setup(this, index, board);
+    }
+
+    public void Workshop()
+    {
+        UnityEngine.SceneManagement.SceneManager.LoadScene("LevelEditor");
+    }
 }
