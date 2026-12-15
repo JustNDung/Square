@@ -178,6 +178,7 @@ public sealed class InitSceneUIManager : MonoBehaviour
 
     public void Workshop()
     {
-        UnityEngine.SceneManagement.SceneManager.LoadScene("LevelEditor");
+        Page("Workshop", Home);
+        page.gameObject.AddComponent<LocalWorkshop>().Open(this);
     }
 }
