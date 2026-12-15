@@ -84,7 +84,7 @@ namespace Square.Coast
             colors.selectedColor = new Color(.6f, .95f, 1);
             colors.highlightedColor = new Color(.75f, .95f, 1);
             button.colors = colors;
-            if (cat) Pic(slot, "cat", 0, 5, 88, 88);
+            if (cat) Pic(slot, null, 0, 5, 88, 88).sprite = Wardrobe.Face();
         }
 
         readonly System.Collections.Generic.Stack<string> history = new();

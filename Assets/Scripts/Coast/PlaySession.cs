@@ -18,6 +18,7 @@ namespace Square.Coast
         Text counter, tip;
         Button undo;
         bool busy;
+        internal bool Animating => busy;
         Direction? queued;
         bool Custom => level < 0;
 
@@ -241,7 +242,7 @@ namespace Square.Coast
             EventSystem.current.sendNavigationEvents = true;
             dialog = Node(transform, "Dialog", 0, 0, 665, 970);
             Pic(dialog, "panel", 0, -30, 570, 667);
-            Pic(dialog, won ? "happy" : "cat", 0, 304, 198, 198);
+            Pic(dialog, null, 0, 304, 198, 198).sprite = Wardrobe.Face(won ? Mood.Happy : Mood.Idle);
             bool last = level == Campaign.Levels.Length - 1;
             string title = !won ? "Paused" : last ? "All clear!" : game.Count == par ? "Perfect!" : "Level clear!";
             Label(dialog, title, 0, 133, 70, 520);

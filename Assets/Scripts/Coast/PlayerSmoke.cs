@@ -82,9 +82,30 @@ namespace Square.Coast
         {
             yield return new WaitForSecondsRealtime(.65f);
             var shell = FindFirstObjectByType<InitSceneUIManager>();
+            Wardrobe.Validate();
             yield return Capture("home");
+            Press("Skins");
+            yield return Capture("skins");
+            Press("Cherry");
+            yield return Capture("equipped");
+            Press("right");
+            yield return Capture("lagoon");
+            Press("right");
+            yield return Capture("picnic");
+            Press("right");
+            yield return Capture("jobs");
+            Press("Captain");
+            yield return Capture("captain");
+            Press("Done");
+            if (Progress.Skin != "Captain" || Wardrobe.Face().name != "captain-Idle")
+                throw new InvalidOperationException("Skin selection did not persist");
+            yield return Capture("newhome");
             Press("Levels");
             yield return Capture("levels");
+            Press("Islands");
+            yield return Capture("index");
+            Press("1");
+            yield return Capture("first");
             Press("1");
             yield return Capture("play");
             var swipe = FindFirstObjectByType<SwipeArea>();
@@ -125,8 +146,27 @@ namespace Square.Coast
             Press("Test board");
             yield return Capture("test");
             Press("edit");
-            shell.StartLevel(23);
+            shell.StartLevel(24);
+            yield return Capture("dock");
+            shell.StartLevel(60);
+            yield return Capture("pair");
+            shell.StartLevel(Campaign.Levels.Length-1);
             yield return Capture("last");
+            var final = new Run(new Board(Campaign.Levels[Campaign.Levels.Length-1]));
+            var session = FindFirstObjectByType<PlaySession>();
+            while (!final.Won)
+            {
+                if (Solver.Distance(final.Board, final.State, out var dir, out _) < 1)
+                    throw new InvalidOperationException("No final route");
+                final.Move(dir);
+                session.Move(dir);
+                float deadline = Time.unscaledTime + 4;
+                while (session.Animating && Time.unscaledTime < deadline) yield return null;
+                if (session.Animating) throw new InvalidOperationException("Animation stalled");
+            }
+            yield return Capture("complete");
+            if (Progress.Best(Campaign.Levels.Length-1) != final.Count)
+                throw new InvalidOperationException("Final score mismatch");
             Debug.Log("SQUARE SMOKE PASSED");
             Application.Quit();
         }

@@ -56,7 +56,7 @@ public sealed class InitSceneUIManager : MonoBehaviour
             float t = Time.unscaledTime;
             mascot.rectTransform.anchoredPosition = Vector2.up * (44 + 9 * Mathf.Sin(t * 2.8f));
             mascot.transform.localEulerAngles = Vector3.forward * (5 * Mathf.Sin(t * 1.8f));
-            mascot.sprite = Art(t % 3.7f < .13f ? "blink" : "cat");
+            mascot.sprite = Wardrobe.Face(t % 3.7f < .13f ? Mood.Blink : Mood.Idle);
         }
     }
 
@@ -81,11 +81,17 @@ public sealed class InitSceneUIManager : MonoBehaviour
         int cleared = Progress.Cleared;
         Island = Mathf.Min(cleared / Campaign.PerIsland, Campaign.Islands.Length - 1);
         ActionButton(page, "", "close", -269, 439, 85, 85, Quit);
+        ActionButton(page, "Skins", "shirt", 0, 439, 218, 82, () => Wardrobe.Open(this), "cream", 35);
         ActionButton(page, "", Chimes.Enabled ? "sound" : "mute", 269, 439, 85, 85, Settings);
         Pic(page, "title", 0, 280, 665, 210);
         Pic(page, "dark", 0, -65, 385, 104);
         for (int i = -1; i <= 1; i++) Pic(page, i > 0 ? "tile" : "paint", i*117, -60, 117, 77);
-        mascot = Pic(page, "cat", 0, 44, 218, 218);
+        mascot = Pic(page, null, 0, 44, 218, 218);
+        mascot.sprite = Wardrobe.Face();
+        mascot.raycastTarget = true;
+        var change = mascot.gameObject.AddComponent<Button>();
+        change.navigation = new Navigation { mode = Navigation.Mode.None };
+        change.onClick.AddListener(() => Wardrobe.Open(this));
         Pic(page, "spark", -165, 80, 68, 68);
         Pic(page, "spark", 146, 112, 54, 54);
         Pic(page, "spark", 183, 65, 32, 32);

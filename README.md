@@ -1,6 +1,6 @@
 # Square
 
-Slide a coral cat across four islands and paint every cream tile in one continuous trail. The Windows edition includes 24 offline levels and a workshop for building your own puzzles.
+Paint a path across **240 offline levels on 40 islands**. Choose from 54 characters, chase the shortest routes, or build a puzzle in the workshop. The original 24 levels keep their numbers and your saved scores.
 
 ![Square home screen](Docs/home.png)
 
@@ -16,9 +16,23 @@ Extract the whole Windows ZIP and open **Square.exe**. Keep the executable, DLLs
 | Get a hint | Hint button or H |
 | Pause or go back | Pause button or Escape |
 
-A slide continues until the edge, a rock, or your existing trail stops it. Arrows redirect you, rails restrict the axis, and matching portals preserve your direction. Only cream tiles need painting. Match **Par**, the shortest solution, to earn a star. Best scores unlock later levels and persist locally. The speaker button on the home screen opens sound and motion settings.
+A slide continues until the edge, a rock, an anchor or your existing trail stops it. Paint every cream tile and anchor. Arrows redirect you, rails restrict the axis, and matching portals preserve your direction. Match **Par**, the shortest solution, to earn a star. Best scores unlock later levels and persist locally. The speaker button on the home screen opens sound and motion settings.
 
-![Final board with arrows, rails, rocks and portals](Docs/board.png)
+### Skins
+
+Tap **Skins** or the mascot on the home screen. Use the arrows to browse the six collections. Tap a character to equip it immediately, then press Home or the gold button to return. All skins are available from the start. The choice is saved locally and also appears in the workshop and on the second character.
+
+![Beach buddies skin collection](Docs/skins.png)
+
+### Island guide
+
+Choose **Levels → Islands** to jump directly to any island's level list. Clear boards in order to unlock the next one.
+
+- Level 25 introduces anchors. Landing on one paints the cell and stops that slide.
+- Level 61 introduces twins. One swipe moves both characters. The leader reserves its path first, then the starred twin follows the same direction. If one character is blocked, the other can still move. Undo rewinds both together.
+- Later islands combine these rules with portals, arrows, rails and larger boards up to 7×7.
+
+![Final board with twin characters, anchor and portals](Docs/board.png)
 
 ### Workshop
 
@@ -57,14 +71,16 @@ Add layouts to `Campaign.cs` in groups of six and give each island a name. Rows 
 | Symbol | Meaning |
 | --- | --- |
 | `S` | Single starting position |
+| `T` | Optional second character |
+| `!` | Paintable anchor that stops the current slide |
 | `.` | Paintable tile |
 | `#` | Rock |
 | `>` `<` `^` `v` | Arrow |
 | `-` and vertical bar | Horizontal and vertical rail |
 | `o` | Portal, paired in reading order |
 
-The previous `GamePlay`, `LevelList` and `LevelEditor` scenes remain in the repository for the prototype and backend tools. The offline player uses only `InitScene` and does not load remote levels or multi-character maps.
+The previous `GamePlay`, `LevelList` and `LevelEditor` scenes remain in the repository for the prototype and backend tools. The offline player uses only `InitScene`. Its local workshop supports a single start and the original tile palette. Twin and anchor boards are available in the campaign.
 
 ### Art and design
 
-The [design brief](Docs/design-brief.md) records the gameplay and verification goals. To regenerate the illustrations, install `@resvg/resvg-js@2.6.2` in `Tools` with Node.js and run `node Tools/coast.cjs` from the project root. The generated PNGs are checked in. [Lilita One](https://github.com/google/fonts/tree/main/ofl/lilitaone) by Juan Montoreano is included under the [SIL Open Font License](Assets/Resources/Coast/OFL.txt).
+The [design brief](Docs/design-brief.md) records the gameplay and verification goals. To regenerate the illustrations, install `@resvg/resvg-js@2.6.2` in `Tools` with Node.js and run `node Tools/coast.cjs` and `node Tools/wardrobe.cjs` from the project root. Each new skin uses a three-frame strip for its idle, blink and happy expressions. Keep the names in `Wardrobe.cs` stable across updates. The generated PNGs are checked in. [Lilita One](https://github.com/google/fonts/tree/main/ofl/lilitaone) by Juan Montoreano is included under the [SIL Open Font License](Assets/Resources/Coast/OFL.txt).

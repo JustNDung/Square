@@ -24,10 +24,10 @@ namespace Square.Coast
                 Vector2 v = Center(i);
                 cells[i] = Cell(Tray, board[i], v.x, v.y, Pitch);
             }
-            Cat = Pic(Tray, "cat", 0, 0, Pitch * .93f, Pitch * .93f);
+            Cat = Pic(Tray, null, 0, 0, Pitch * .93f, Pitch * .93f);
             if (board.Paired)
             {
-                Twin = Pic(Tray, "cat", 0, 0, Pitch * .88f, Pitch * .88f);
+                Twin = Pic(Tray, null, 0, 0, Pitch * .88f, Pitch * .88f);
                 Pic(Twin.transform, "i-star", Pitch * .32f, Pitch * .31f, Pitch * .38f, Pitch * .38f);
             }
             Show(board.Start);
@@ -71,7 +71,7 @@ namespace Square.Coast
                     cells[i].sprite = Art(state.Contains(i) ? "paint" : board[i] == TileType.Dock ? "dock" : "tile");
             Cat.rectTransform.anchoredPosition = Center(state.Head) + Vector2.up*Pitch*.08f;
             Cat.transform.localScale = Vector3.one;
-            Cat.sprite = Art(board.Complete(state) ? "happy" : "cat");
+            Cat.sprite = Wardrobe.Face(board.Complete(state) ? Mood.Happy : Mood.Idle);
             if (Twin)
             {
                 Twin.rectTransform.anchoredPosition = Center(state.Twin) + Vector2.up*Pitch*.08f;

@@ -14,6 +14,17 @@ namespace Square.Coast
 #endif
         static readonly int[] TestScores = new int[Campaign.Levels.Length];
         static string testDraft = "";
+        static string testSkin = "Coral";
+        public static string Skin
+        {
+            get => Testing ? testSkin : PlayerPrefs.GetString("coast.skin", "Coral");
+            set
+            {
+                if (Testing) { testSkin = value; return; }
+                PlayerPrefs.SetString("coast.skin", value);
+                PlayerPrefs.Save();
+            }
+        }
         const string DraftKey = "coast.draft";
         public static string Draft
         {
