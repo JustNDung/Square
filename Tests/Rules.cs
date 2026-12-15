@@ -25,3 +25,35 @@ Check(new Run(new Board("S>v/#^</...")).Move(Direction.Right) == null, "Cycle re
 Console.WriteLine("Rules passed");
 
 
+Check(Campaign.Levels.Length == Campaign.PerIsland * Campaign.Islands.Length, "Island size");
+var random = new Random(42);
+int trials = 0;
+foreach (var layout in Campaign.Levels)
+{
+    var board = new Board(layout);
+    var game = new Run(board);
+    int par = Solver.Distance(board, game.State, out _, out int explored);
+    Console.WriteLine($"{layout}   par {par}, explored {explored}");
+    Check(par > 0, "Unsolvable board");
+    for (int i = 0; i < 50; i++)
+    {
+        var before = game.State;
+        var choices = Enum.GetValues<Direction>().Where(d => !board.Slide(before, d).Equals(before)).ToArray();
+        if (choices.Length == 0 || game.Won) { game.Restart(); i--; continue; }
+        var move = choices[random.Next(choices.Length)];
+        var count = game.Count;
+        game.Move(move);
+        game.Undo();
+        Check(game.State.Equals(before) && game.Count == count, "Exact undo");
+        game.Move(move);
+        trials++;
+    }
+    game.Restart();
+    for (int n = par; n > 0; n--)
+    {
+        Check(Solver.Distance(board, game.State, out var d, out _) == n, "Remaining distance");
+        Check(game.Move(d) != null, "Valid hint");
+    }
+    Check(game.Won && game.Count == par, "Replay");
+}
+Console.WriteLine($"All boards solved, {trials} undo checks passed");
