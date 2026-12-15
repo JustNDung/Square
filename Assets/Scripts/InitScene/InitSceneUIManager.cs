@@ -133,6 +133,7 @@ public sealed class InitSceneUIManager : MonoBehaviour
         Page("Levels", Home);
         Island = island;
         ActionButton(page, "", "home", -264, 432, 90, 90, Home);
+        ActionButton(page, "Islands", "levels", 184, 432, 246, 90, IslandIndex);
         Pic(page, "panel", 0, 0, 600, 715);
         Label(page, $"ISLAND {island+1}", 0, 276, 31, 340);
         Label(page, Campaign.Islands[island], 0, 210, 58, 485);
@@ -161,6 +162,26 @@ public sealed class InitSceneUIManager : MonoBehaviour
         next.interactable = island+1 < Campaign.Islands.Length;
         Label(page, $"{island+1} / {Campaign.Islands.Length}", 0, -429, 39, 180, true);
         Focus(first ? first : prev);
+    }
+
+    void IslandIndex()
+    {
+        Page("Island index", () => Levels(Island));
+        ActionButton(page, "", "back", -264, 437, 90, 90, () => Levels(Island));
+        Label(page, "All islands", 0, 437, 55, 400);
+        Pic(page, "panel", 0, -45, 598, 821);
+        int cleared = Progress.Cleared;
+        Button selected = null;
+        for (int i = 0; i < Campaign.Islands.Length; i++)
+        {
+            int index = i;
+            int start = i * Campaign.PerIsland;
+            string skin = cleared >= start+Campaign.PerIsland ? "mint" : cleared >= start ? "gold" : "ice";
+            var b = ActionButton(page, (i+1).ToString(), null, (i%5-2)*109, 292-i/5*95,
+                98, 86, () => Levels(index), skin, 36);
+            if (i == Island) selected = b;
+        }
+        Focus(selected);
     }
 
     public static int Par(Board board) => Solver.Distance(board, board.Start, out _, out _);

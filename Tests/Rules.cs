@@ -47,6 +47,8 @@ Check(edge.Contains(63) && edge.Head == 63, "Last cell in 64-bit board");
 Console.WriteLine("Rules passed");
 
 Check(Campaign.Levels.Length == Campaign.PerIsland * Campaign.Islands.Length, "Island size");
+Check(Campaign.Levels.Distinct().Count() == Campaign.Levels.Length, "Duplicate levels");
+Check(Campaign.Islands.Distinct().Count() == Campaign.Islands.Length, "Duplicate island");
 var random = new Random(42);
 int trials = 0;
 foreach (var layout in Campaign.Levels)
