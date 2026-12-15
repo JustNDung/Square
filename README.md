@@ -36,7 +36,17 @@ Choose **Levels → Islands** to jump directly to any island's level list. Clear
 
 ### Workshop
 
-Choose a brush, then click a cell on the 5×5 board. Tap an arrow or rail again to rotate it. Use Start to move the cat. Place portals in a pair. **Test board** checks for a solution before play. The pencil returns to editing. The workshop keeps one local draft, independent of campaign scores.
+Open **Workshop → Boards** to choose one of six autosaved drafts. An existing 5×5 draft from the previous version appears in Board 1. Your selected skin appears on the leader and its starred twin.
+
+![Workshop with two characters, an anchor and directional tiles](Docs/workshop.png)
+
+- **Size** lets you set width and height independently from 3 to 8 tiles. Shrinking trims the right and bottom edges. Use **Clear board** in this panel to start over at the current size.
+- **Start** moves the leader. **Twin** adds or moves the second character. Use **Erase** to remove the twin. Place portals in a pair and tap arrows or rails again to rotate them.
+- Drag to paint rocks, anchors, arrows and rails or to erase tiles. Each stroke counts as one edit. Use the curved arrows or **Z** and **Y** to undo and redo. Each slot keeps up to 100 edits during this session, including resizes, imports and clears.
+- **Test board** checks for a solution before play. The pencil returns to your draft with its edit history intact. Test runs leave campaign scores unchanged.
+- **Share → Copy code** copies a solvable puzzle to the clipboard. Send the code to another player. **Share → Paste code** checks the clipboard and replaces the current board only if the puzzle passes validation. Undo restores the previous draft. Sharing works offline.
+
+Try the eight-move puzzle shown above by copying `SQ1:S..o./..#../-.!.v/..#../.o..T` and selecting **Paste code**.
 
 ## Build from source
 
@@ -53,8 +63,8 @@ $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe'
 
 ### Verification
 
-- Run `dotnet run --project Tests/Rules.csproj` with the .NET 10 SDK. It compiles the same rules used in Unity and checks blocked moves, special tiles, cycle rejection, exact undo, and shortest solutions for every board.
-- Run `.\Builds\Windows\Square.exe -square-smoke -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile "$PWD\smoke.log"` in a writable location. This checks UI hit targets, swipe, undo, hint, pause, completion, scoring, navigation, and the workshop. It uses temporary scores and a temporary draft. Look for `SQUARE SMOKE PASSED` and inspect the offscreen PNG captures beside the executable.
+- Run `dotnet run --project Tests/Rules.csproj` with the .NET 10 SDK. It checks board codes, legacy draft loading, resizing, edit history, tile rules, exact undo and shortest solutions for every campaign board.
+- Run `.\Builds\Windows\Square.exe -square-smoke -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile "$PWD\smoke.log"` in a writable location. This checks UI hit targets, swipe, undo, hint, pause, completion, scoring, navigation, and the workshop. It uses temporary scores, drafts and an in-memory clipboard. Look for `SQUARE SMOKE PASSED` and inspect the offscreen PNG captures beside the executable.
 
 ## Extend the game
 
@@ -79,7 +89,7 @@ Add layouts to `Campaign.cs` in groups of six and give each island a name. Rows 
 | `-` and vertical bar | Horizontal and vertical rail |
 | `o` | Portal, paired in reading order |
 
-The previous `GamePlay`, `LevelList` and `LevelEditor` scenes remain in the repository for the prototype and backend tools. The offline player uses only `InitScene`. Its local workshop supports a single start and the original tile palette. Twin and anchor boards are available in the campaign.
+The previous `GamePlay`, `LevelList` and `LevelEditor` scenes remain in the repository for the prototype and backend tools. The offline player uses only `InitScene`. The workshop uses the same movement rules and solver as the campaign. It supports one leader, an optional twin and at most one portal pair. If a search reaches the 50,000-state limit, simplify the layout before testing or sharing it.
 
 ### Art and design
 

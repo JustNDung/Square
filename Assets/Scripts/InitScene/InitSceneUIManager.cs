@@ -203,9 +203,13 @@ public sealed class InitSceneUIManager : MonoBehaviour
         session.Setup(this, index, board);
     }
 
+    WorkshopBook drafts;
     public void Workshop()
     {
-        Page("Workshop", Home);
-        page.gameObject.AddComponent<LocalWorkshop>().Open(this);
+        drafts ??= new WorkshopBook();
+        LocalWorkshop workshop = null;
+        Page("Workshop", () => workshop.Back());
+        workshop = page.gameObject.AddComponent<LocalWorkshop>();
+        workshop.Open(this, drafts);
     }
 }

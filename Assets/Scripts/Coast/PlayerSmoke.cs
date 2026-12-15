@@ -78,6 +78,21 @@ namespace Square.Coast
             Destroy(frame);
         }
 
+        static void CheckWorkshopStroke()
+        {
+            var grid = FindFirstObjectByType<WorkshopGrid>();
+            var data = new PointerEventData(EventSystem.current) { pointerId = 8 };
+            Vector2 Point(int i) => RectTransformUtility.WorldToScreenPoint(null, grid.transform.Find("Cell " + i).position);
+            data.pressPosition = Point(20);
+            data.position = Point(24);
+            grid.OnBeginDrag(data);
+            grid.OnDrag(data);
+            grid.OnEndDrag(data);
+            if (!Progress.LoadDraft(0).EndsWith("/#####")) throw new Exception("Missed tiles in stroke");
+            Press("undo");
+            if (Progress.LoadDraft(0).Contains("#")) throw new Exception("Stroke undo failed");
+        }
+
         IEnumerator Start()
         {
             yield return new WaitForSecondsRealtime(.65f);
@@ -136,6 +151,7 @@ namespace Square.Coast
             yield return Capture("continue");
             Press("Workshop");
             yield return Capture("workshop");
+            CheckWorkshopStroke();
             Press("Portal");
             Press("Cell 1");
             Press("Test board");
@@ -146,6 +162,86 @@ namespace Square.Coast
             Press("Test board");
             yield return Capture("test");
             Press("edit");
+            yield return Capture("returned");
+            Press("redo");
+            Press("undo");
+            Press("Size");
+            yield return Capture("size");
+            Press("Narrower");
+            Press("Narrower");
+            Press("Shorter");
+            Press("Shorter");
+            Press("Apply size");
+            yield return Capture("resized");
+            Press("Anchor");
+            Press("Cell 1");
+            Press("Twin");
+            Press("Cell 3");
+            Press("Rock");
+            Press("Cell 6");
+            Press("Cell 7");
+            Press("Cell 8");
+            yield return Capture("custom");
+            Press("Share");
+            yield return Capture("codes");
+            Press("Copy code");
+            if (Progress.BoardClipboard != "SQ1:S!./T../###") throw new Exception("Invalid share code");
+            Press("back");
+            yield return Capture("editor");
+            Press("Boards");
+            yield return Capture("boards");
+            Press("Board 2");
+            yield return Capture("second");
+            Press("Share");
+            yield return Capture("paste");
+            Press("Paste code");
+            yield return Capture("pasted");
+            if (new WorkshopBook().Current.Layout != "S!./T../###") throw new Exception("Board reload failed");
+            Press("Test board");
+            yield return Capture("duo");
+            var testSession = FindFirstObjectByType<PlaySession>();
+            testSession.Move(Direction.Right);
+            testSession.Move(Direction.Right);
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Capture("customwin");
+            Press("Edit");
+            yield return Capture("editagain");
+            Press("undo");
+            if (Progress.LoadDraft(1).Contains("T") || !Progress.LoadDraft(0).Contains("T"))
+                throw new Exception("Test return lost undo or changed another slot");
+            Press("Size");
+            yield return Capture("expand");
+            for (int i = 0; i < 3; i++)
+            {
+                Press("Wider");
+                Press("Taller");
+            }
+            Press("Apply size");
+            yield return Capture("large");
+            Press("Anchor");
+            Press("Cell 63");
+            if (new WorkshopBook().Current.Cells[63] != '!') throw new Exception("Last cell inaccessible");
+            Press("undo");
+            Press("undo");
+            yield return Capture("restored");
+            Press("Twin");
+            Press("Cell 24");
+            Press("Portal");
+            Press("Cell 3");
+            Press("Cell 21");
+            Press("Rock");
+            Press("Cell 7");
+            Press("Cell 17");
+            Press("Anchor");
+            Press("Cell 12");
+            Press("Rail");
+            Press("Cell 10");
+            Press("Arrow");
+            Press("Cell 14");
+            Press("Cell 14");
+            if (Progress.LoadDraft(1) != "S..o./..#../-.!.v/..#../.o..T")
+                throw new Exception("Workshop tools failed");
+            yield return Capture("palette");
             shell.StartLevel(24);
             yield return Capture("dock");
             shell.StartLevel(60);

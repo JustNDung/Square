@@ -13,7 +13,8 @@ namespace Square.Coast
             false;
 #endif
         static readonly int[] TestScores = new int[Campaign.Levels.Length];
-        static string testDraft = "";
+        static readonly string[] TestDrafts = new string[WorkshopBook.Count];
+        static int testSlot;
         static string testSkin = "Coral";
         public static string Skin
         {
@@ -25,15 +26,44 @@ namespace Square.Coast
                 PlayerPrefs.Save();
             }
         }
-        const string DraftKey = "coast.draft";
-        public static string Draft
+        public static int DraftSlot
         {
-            get => Testing ? testDraft : PlayerPrefs.GetString(DraftKey, "");
+            get => Testing ? testSlot : Mathf.Clamp(PlayerPrefs.GetInt("coast.slot"), 0, WorkshopBook.Count - 1);
             set
             {
-                if (Testing) { testDraft = value; return; }
-                PlayerPrefs.SetString(DraftKey, value);
+                if (Testing) { testSlot = value; return; }
+                PlayerPrefs.SetInt("coast.slot", value);
                 PlayerPrefs.Save();
+            }
+        }
+
+        public static string LoadDraft(int slot)
+        {
+            if (Testing) return TestDrafts[slot];
+            return PlayerPrefs.GetString("coast.workshop." + slot,
+                slot == 0 ? PlayerPrefs.GetString("coast.draft", "") : "");
+        }
+
+        public static void SaveDraft(int slot, string layout)
+        {
+            if (Testing) { TestDrafts[slot] = layout; return; }
+            PlayerPrefs.SetString("coast.workshop." + slot, layout);
+        }
+
+        public static void FlushDrafts()
+        {
+            if (!Testing) PlayerPrefs.Save();
+        }
+
+        // Never read or overwrite the user's clipboard during automatic tests.
+        static string testClipboard;
+        public static string BoardClipboard
+        {
+            get => Testing ? testClipboard : GUIUtility.systemCopyBuffer;
+            set
+            {
+                if (Testing) testClipboard = value;
+                else GUIUtility.systemCopyBuffer = value;
             }
         }
 

@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using Square.Puzzle;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,132 +7,153 @@ namespace Square.Coast
 {
     public sealed class LocalWorkshop : MonoBehaviour
     {
-        const int Side = 5;
-        const string Tools = ".#S>o-";
-        static readonly string[] ToolNames = { "Erase", "Rock", "Start", "Arrow", "Portal", "Rail" };
-        readonly RectTransform[] slots = new RectTransform[Side*Side];
+        const string Tools = ".#ST!>o-";
+        static readonly string[] Names = { "Erase", "Rock", "Start", "Twin", "Anchor", "Arrow", "Portal", "Rail" };
         readonly Button[] tools = new Button[Tools.Length];
         InitSceneUIManager app;
-        char[] layout;
-        Text tip;
-        int brush;
+        WorkshopBook book;
+        WorkshopDraft draft;
+        WorkshopGrid grid;
+        Text tip, title;
+        Button undo, redo;
+        bool strokeEdited;
+        char Tool => Tools[book.Brush];
 
-        public void Open(InitSceneUIManager owner)
+        public void Open(InitSceneUIManager owner, WorkshopBook drafts)
         {
             app = owner;
-            string saved = Progress.Draft;
-            layout = (saved.Length == Side*Side && saved.Count(c => c == 'S') == 1 &&
-                saved.All(c => c == 'S' || Board.Symbols.Contains(c.ToString())) ? saved : "S".PadRight(Side*Side, '.')).ToCharArray();
-            ActionButton(transform, "", "home", -264, 438, 90, 90, app.Home);
-            Pic(transform, "cream", 0, 438, 388, 96);
-            Label(transform, "Workshop", 0, 444, 48, 356);
-            ActionButton(transform, "", "undo", 264, 438, 90, 90, Undo);
-            Pic(transform, "dark", 0, 338, 604, 76);
-            tip = Label(transform, "", 0, 343, 28, 571, true);
-            Pic(transform, "dark", 0, 27, 523, 525);
-            for (int i = 0; i < slots.Length; i++)
-            {
-                int cell = i;
-                var hit = Pic(transform, null, (i%Side-2)*98, 30+(2-i/Side)*98, 98, 98);
-                hit.name = "Cell " + i;
-                hit.color = Color.clear;
-                hit.raycastTarget = true;
-                var b = hit.gameObject.AddComponent<Button>();
-                b.targetGraphic = hit;
-                b.onClick.AddListener(() => Stamp(cell));
-                slots[i] = hit.rectTransform;
-                Draw(i);
-            }
-            for (int i = 0; i < tools.Length; i++)
+            book = drafts;
+            draft = book.Current;
+            ActionButton(transform, "", "home", -267, 442, 85, 85, app.Home);
+            Pic(transform, "cream", -53, 442, 317, 87);
+            Label(transform, "Workshop", -53, 447, 45, 279);
+            ActionButton(transform, "Boards", "levels", 216, 442, 196, 85,
+                () => WorkshopPanels.Boards(app, book), "ice", 29);
+
+            undo = ActionButton(transform, "", "undo", -263, 347, 85, 79, () => History(false));
+            redo = ActionButton(transform, "", "undo", 263, 347, 85, 79, () => History(true));
+            redo.name = "redo";
+            redo.transform.GetChild(0).localScale = new Vector3(-1, 1, 1);
+            Pic(transform, "dark", 0, 347, 391, 70);
+            title = Label(transform, "", 0, 351, 32, 350, true);
+            Pic(transform, "dark", 0, -244, 614, 65);
+            tip = Label(transform, "", 0, -240, 27, 575, true);
+            for (int i = 0; i < Tools.Length; i++)
             {
                 int choice = i;
-                tools[i] = ActionButton(transform, ToolNames[i], null, (i-2.5f)*102, -304, 98, 84,
-                    () => Select(choice), "cream", 26);
+                var b = ActionButton(transform, "", null, (i-3.5f)*80, -330, 78, 96, () => Select(choice));
+                b.name = Names[i];
+                WorkshopGrid.Tile(b.transform, Tools[i], 0, 15, 47);
+                Label(b.transform, Names[i], 0, -18, 21, 59);
+                tools[i] = b;
             }
-            var test = ActionButton(transform, "Test board", "play", 0, -429, 375, 101, Test, "gold", 39);
-            Select(1);
+            ActionButton(transform, "Size", null, -231, -434, 151, 90, () => WorkshopPanels.Size(app, draft));
+            var test = ActionButton(transform, "Test board", "play", 0, -434, 285, 92, Test, "gold", 33);
+            ActionButton(transform, "Share", null, 231, -434, 151, 90, () => WorkshopPanels.Share(app, draft));
+            BuildGrid();
+            Select(book.Brush);
             Focus(test);
         }
 
-        void Select(int tool)
+        void BuildGrid()
         {
-            brush = tool;
+            if (grid)
+            {
+                grid.gameObject.SetActive(false);
+                Destroy(grid.gameObject);
+            }
+            grid = WorkshopGrid.Create(transform, draft, Stamp, EndStroke);
+            title.text = $"Board {book.Active+1}     {draft.Width} x {draft.Height}";
+            UpdateHistory();
+        }
+
+        void Select(int choice)
+        {
+            if (grid.Dragging) return;
+            book.Brush = choice;
             for (int i = 0; i < tools.Length; i++)
-                tools[i].image.sprite = Art(i == brush ? "gold" : "cream");
-            tip.text = Tools[brush] switch
+                tools[i].image.sprite = Art(i == choice ? "gold" : "cream");
+            tip.text = Tool switch
             {
                 '>' or '-' => "Tap again to rotate",
                 'o' => "Place two portals to make a pair",
                 'S' => "Tap a tile to move the start",
-                '.' => "Tap a tile to clear it",
-                _ => "Tap to place rocks. Your draft saves locally."
+                'T' => "Tap to place a twin. Erase to remove.",
+                '!' => "Anchors stop a slide and take paint",
+                '.' => "Tap or drag to erase tiles",
+                _ => "Tap or drag to place rocks"
             };
         }
 
-        void Draw(int i)
+        void Stamp(int cell, bool drag)
         {
-            var slot = slots[i];
-            foreach (Transform old in slot) Destroy(old.gameObject);
-            bool cat = layout[i] == 'S';
-            var kind = cat ? TileType.None : (TileType)Board.Symbols.IndexOf(layout[i]);
-            var cell = BoardView.Cell(slot, kind, 0, 0, 98);
-            var button = slot.GetComponent<Button>();
-            button.targetGraphic = cell;
-            var colors = button.colors;
-            colors.selectedColor = new Color(.6f, .95f, 1);
-            colors.highlightedColor = new Color(.75f, .95f, 1);
-            button.colors = colors;
-            if (cat) Pic(slot, null, 0, 5, 88, 88).sprite = Wardrobe.Face();
-        }
-
-        readonly System.Collections.Generic.Stack<string> history = new();
-
-        void Stamp(int i)
-        {
-            char mark = Tools[brush];
-            if (layout[i] == 'S') { tip.text = "Use Start to move the cat"; return; }
-            if (mark == 'o' && layout.Count(c => c == 'o') >= 2)
-            { tip.text = "Erase an existing portal first"; return; }
-            history.Push(new string(layout));
-            if (mark == 'S')
+            if (drag && (Tool == 'S' || Tool == 'T' || Tool == 'o'))
             {
-                int old = Array.IndexOf(layout, 'S');
-                layout[old] = '.';
-                Draw(old);
+                tip.text = $"Tap to place {Names[book.Brush].ToLowerInvariant()}";
+                return;
             }
-            if (mark == '>') mark = ">v<^"[(">v<^".IndexOf(layout[i])+1)%4];
-            if (mark == '-' && layout[i] == '-') mark = '|';
-            layout[i] = mark;
-            Draw(i);
-            Save();
-            Select(brush);
-            Chimes.Play(3);
+            string previous = draft.Layout;
+            string error = draft.Stamp(cell, Tool, drag && strokeEdited);
+            if (error != null) { tip.text = error; return; }
+            if (previous == draft.Layout) return;
+            if (!strokeEdited) Chimes.Play(3);
+            strokeEdited = true;
+            grid.Draw(draft);
+            tip.text = Tool switch
+            {
+                'o' when draft.Cells.IndexOf('o') == draft.Cells.LastIndexOf('o') => "Place the second portal",
+                'o' => "Portal pair ready",
+                '>' or '-' => "Tap again to rotate",
+                'T' => "The starred twin follows your swipe",
+                _ => $"Board {book.Active+1} updated"
+            };
         }
 
-        void Undo()
+        void EndStroke()
         {
-            if (history.Count == 0) { tip.text = "No changes to undo"; return; }
-            layout = history.Pop().ToCharArray();
-            for (int i = 0; i < layout.Length; i++) Draw(i);
-            Save();
-            Select(brush);
+            if (strokeEdited) Progress.FlushDrafts();
+            strokeEdited = false;
+            UpdateHistory();
         }
 
-        void Save()
+        void UpdateHistory()
         {
-            Progress.Draft = new string(layout);
+            undo.interactable = draft.CanUndo;
+            redo.interactable = draft.CanRedo;
         }
+
+        void History(bool forward)
+        {
+            if (grid.Dragging) return;
+            int w = draft.Width, h = draft.Height;
+            if (forward) draft.Redo();
+            else draft.Undo();
+            if (w != draft.Width || h != draft.Height) BuildGrid();
+            else grid.Draw(draft);
+            tip.text = forward ? "Edit restored" : "Edit undone";
+            UpdateHistory();
+            Progress.FlushDrafts();
+        }
+
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.Z) && draft.CanUndo) History(false);
+            if (Input.GetKeyDown(KeyCode.Y) && draft.CanRedo) History(true);
+        }
+
+        void OnDisable()
+        {
+            if (strokeEdited) Progress.FlushDrafts();
+        }
+
+        public void Back() => app.Home();
 
         void Test()
         {
-            string map = string.Join("/", Enumerable.Range(0, Side).Select(i => new string(layout, i*Side, Side)));
-            try
-            {
-                int par = InitSceneUIManager.Par(new Board(map));
-                if (par > 0) app.StartLevel(-1, map);
-                else tip.text = par == -1 ? "No solution yet. Try moving a tile." : "Too complex to verify. Simplify the board.";
-            }
-            catch (ArgumentException e) { tip.text = e.Message; }
+            if (grid.Dragging) return;
+            string error = draft.Check(out _);
+            if (error == null) app.StartLevel(-1, draft.Layout);
+            else { tip.text = error; Chimes.Play(0); }
         }
     }
 }
