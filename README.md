@@ -6,6 +6,8 @@ Slide across each island and paint every open tile without crossing your trail. 
 
 ## Play
 
+**Browser** — Click inside the game to give it keyboard focus. Progress stays in this browser and can be lost if you clear site data. The Windows version has its own save. In the browser Workshop, select **Copy code** and copy the highlighted text. To import a puzzle, choose **Paste code**, paste into the text box and press **Import**.
+
 **Windows x64** — Extract `Square-Workshop-Windows-x64.zip` and open **Square.exe**. Keep the executable, DLLs and data folders together. If you already have the unpacked Workshop build in your project, run `Builds/Windows-Workshop/Square.exe`.
 
 **From a fresh clone** — The repository includes the Unity project. Follow [Build from source](#build-from-source) to play in the editor or create a Windows build. No game server or account is required.
@@ -72,6 +74,13 @@ For a batch build with the Unity project closed, run this PowerShell command fro
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe'
 & $unity -batchmode -nographics -quit -projectPath "$PWD" -buildTarget Win64 -executeMethod BuildSquare.Windows -logFile "$PWD\build.log"
 ```
+
+### Build for itch.io
+
+1. Install Web Build Support for Unity **6000.3.10f1**, switch the active build profile to Web, then choose **Square → Build itch.io Web**. This builds the same 240-level campaign and Workshop into `Builds/SquareWeb`.
+2. The build command packages the page, compressed files and font license in `Builds/Itch/Square-Web.zip` and verifies the archived files against the build. To generate the cover from the game art, use the dependencies under [Art and design](#art-and-design) and run `node Tools/coast.cjs --itch`.
+3. Use [itch.io's HTML game settings](https://itch.io/docs/creators/html5). Mark `Builds/Itch/Square-Web.zip` as playable in the browser, enable fullscreen and use a 960×600 embed. Upload the Windows ZIP separately as a Windows download.
+4. Preview the embedded player, finish a level, reload and try the [Workshop puzzle](#try-an-eight-move-puzzle). Browser storage permissions can differ from a local test.
 
 ### Verification
 

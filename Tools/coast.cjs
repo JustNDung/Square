@@ -4,10 +4,14 @@ const fs = require('fs')
 const out = 'Assets/Resources/Coast/'
 const font = out+'LilitaOne-Regular.ttf'
 const ink = '#123655', ivory = '#fff9e7'
+const coverOnly = process.argv.includes('--itch')
 function render(name,w,h,art,zoom=1) {
+  if (coverOnly !== (name === 'cover')) return
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`
   const res = new Resvg(svg,{font:{fontFiles:[font],loadSystemFonts:false},fitTo:{mode:'zoom',value:zoom}})
-  fs.writeFileSync(out+name+'.png',res.render().asPng())
+  const folder = coverOnly ? 'Builds/Itch/' : out
+  fs.mkdirSync(folder,{recursive:true})
+  fs.writeFileSync(folder+name+'.png',res.render().asPng())
 }
 const g=(t,s,a=1)=>`<g transform="${t}" opacity="${a}">${s}</g>`
 const at=(x,y,k,s,a=1)=>g(`translate(${x} ${y}) scale(${k})`,s,a)
@@ -84,6 +88,18 @@ let body=grad('fur','#ff9c65','#ff7053','#fa454b')+p(cat,'#bf364c',ink,10)+
  p('M6 151 L34 158 M7 178 L34 175 M222 158 L250 151 M222 175 L249 178','none',ink,6)
 const eye=(x)=>e(x,139,14,21,ink)+e(x-4,130,5,6,'white')
 render('cat',256,256,body+eye(80)+eye(176),2)
+if (coverOnly) {
+  const board = box(88,341,454,95,30,ink) + box(88,337,454,87,30,'#1d5478',ink,7)
+  const tiles = [0,1,2,3,4].map(i=>{
+    const x = 99+i*87
+    return box(x,348,84,68,15,i<3?'#c33953':'#9cccd6')+
+      box(x,348,84,58,15,i<3?'#ff7358':'#fffdf0')+
+      e(x+42,377,6,4,i<3?'#ffac78':'#d6e5df')
+  }).join('')
+  const mascot = g('translate(315 277) rotate(-7) scale(.94) translate(-128 -128)',body+eye(80)+eye(176))
+  render('cover',630,500,g('scale(.308 .435)',sea)+board+tiles+mascot+
+    at(59,8,.64,title)+at(160,209,.8,star)+at(458,264,.65,star)+at(483,238,.33,star),2)
+}
 render('happy',256,256,body+p('M65 143 Q80 113 95 143 M161 143 Q176 113 191 143','none',ink,11),2)
 render('blink',256,256,body+p('M65 143 H95 M161 143 H191','none',ink,9),2)
 for(const [name,top,side,edge] of [['cream','#fffbea','#f1c99e',ink],['gold','#ffdc42','#ff9b28',ink],['dark','#194b72','#102f52','#102f52'],['ice','#d4f7fa','#72c8db',ink],['coral','#ff745a','#dc4250',ink],['mint','#73eed0','#2bccb7',ink],['panel','#fff9e7','#fad598',ink]]) {

@@ -90,18 +90,33 @@ namespace Square.Coast
             WorkshopGrid.Preview(tray.transform, draft, 4, 236);
             string error = draft.Check(out int par);
             var message = Label(page, error ?? $"Ready to play    /    Par {par}", 0, -7, 33, 536);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var browser = page.gameObject.AddComponent<WebBoardCode>();
+#endif
             var copy = ActionButton(page, "Copy code", null, 0, -104, 428, 96, () =>
             {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                browser.Open(draft.Code);
+#else
                 Progress.BoardClipboard = draft.Code;
                 message.text = "Copied! Send the code to a friend.";
+#endif
             }, "gold", 41);
             copy.interactable = error == null;
-            var paste = ActionButton(page, "Paste code", null, 0, -220, 428, 96, () =>
+            void Import(string code)
             {
-                string result = draft.Import(Progress.BoardClipboard);
+                string result = draft.Import(code);
                 if (result != null) { message.text = result; Chimes.Play(0); return; }
                 Progress.FlushDrafts();
                 app.Workshop();
+            }
+            var paste = ActionButton(page, "Paste code", null, 0, -220, 428, 96, () =>
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                browser.Open("", Import);
+#else
+                Import(Progress.BoardClipboard);
+#endif
             }, "ice", 41);
             Label(page, "Paste replaces this board.", 0, -313, 28, 544);
             Label(page, "Undo restores your previous draft.", 0, -352, 28, 544);
