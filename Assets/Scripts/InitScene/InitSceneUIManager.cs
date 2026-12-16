@@ -21,6 +21,9 @@ public sealed class InitSceneUIManager : MonoBehaviour
     void Start()
     {
         Application.targetFrameRate = 60;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        WebGLInput.captureAllKeyboardInput = false;
+#endif
         Chimes.Init(gameObject);
         scaler = GetComponent<CanvasScaler>();
         sea = Pic(transform, "sea", 0, 0, 2048, 1152).rectTransform;
@@ -77,10 +80,14 @@ public sealed class InitSceneUIManager : MonoBehaviour
 
     public void Home()
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        Page("Home", null);
+#else
         Page("Home", Quit);
+        ActionButton(page, "", "close", -269, 439, 85, 85, Quit);
+#endif
         int cleared = Progress.Cleared;
         Island = Mathf.Min(cleared / Campaign.PerIsland, Campaign.Islands.Length - 1);
-        ActionButton(page, "", "close", -269, 439, 85, 85, Quit);
         ActionButton(page, "Skins", "shirt", 0, 439, 218, 82, () => Wardrobe.Open(this), "cream", 35);
         ActionButton(page, "", Chimes.Enabled ? "sound" : "mute", 269, 439, 85, 85, Settings);
         Pic(page, "title", 0, 280, 665, 210);
