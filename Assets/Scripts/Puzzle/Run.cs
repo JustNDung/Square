@@ -14,11 +14,11 @@ namespace Square.Puzzle
         public void Restart() { history.Clear(); State = Board.Start; }
         public void Undo() { if (Count > 0) State = history.Pop(); }
 
-        public List<int> Move(Direction d)
+        public List<int> Move(Direction d, List<int> twinPath = null)
         {
             if (Won) return null;
             var path = new List<int>();
-            var next = Board.Slide(State, d, path);
+            var next = Board.Slide(State, d, path, twinPath);
             if (State.Equals(next)) return null;
             history.Push(State);
             State = next;

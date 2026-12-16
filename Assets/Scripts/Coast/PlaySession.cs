@@ -18,6 +18,7 @@ namespace Square.Coast
         Text counter, tip;
         Button undo;
         bool busy;
+        internal bool Animating => busy;
         Direction? queued;
         bool Custom => level < 0;
 
@@ -103,7 +104,11 @@ namespace Square.Coast
                 >= 6 and < 12 => "Rocks stop a slide. Leave them unpainted.",
                 12 or 13 or 15 => "Arrows turn your slide automatically",
                 14 or 16 or 17 => "Follow the rails in either direction",
-                >= 18 => "Portals keep you moving the same way",
+                >= 18 and < 24 => "Portals keep you moving the same way",
+                _ when game.Board.Paired && game.Board.HasDocks => "Both slide together. Anchors stop a slide.",
+                _ when game.Board.Paired => "Swipe to move both. The star follows.",
+                _ when game.Board.HasDocks => "Anchors paint and stop your slide",
+                _ when !Custom && Campaign.Levels[level].Contains("o") => "Portals keep your direction",
                 _ => "Paint every cream tile"
             };
         }
@@ -136,12 +141,13 @@ namespace Square.Coast
         {
             if (!surface.gameObject.activeSelf || game.Won) return;
             if (busy) { queued = direction; return; }
-            int from = game.State.Head;
-            var path = game.Move(direction);
-            StartCoroutine(Animate(from, direction, path));
+            var before = game.State;
+            var twinPath = game.Board.Paired ? new List<int>() : null;
+            var path = game.Move(direction, twinPath);
+            StartCoroutine(Animate(before, direction, path, twinPath));
         }
 
-        IEnumerator Animate(int from, Direction direction, List<int> path)
+        IEnumerator Animate(Position before, Direction direction, List<int> path, List<int> twinPath)
         {
             busy = true;
             var cat = view.Cat.rectTransform;
@@ -165,30 +171,11 @@ namespace Square.Coast
             }
             else
             {
-                int count = 0;
-                foreach (int to in path)
-                {
-                    var start = cat.anchoredPosition;
-                    var end = view.Center(to) + Vector2.up * pitch * .08f;
-                    bool warp = game.Board[from] == TileType.Teleport && game.Board[to] == TileType.Teleport;
-                    float duration = warp ? .16f : Mathf.Min(.105f, .4f/path.Count);
-                    if (Chimes.Motion)
-                        for (float t = 0; t < 1; t += Time.unscaledDeltaTime / duration)
-                        {
-                            float stretch = .09f * Mathf.Sin(Mathf.PI*t);
-                            if (Mathf.Abs(end.y-start.y) > .1f) stretch *= -1;
-                            cat.localScale = warp ? Vector3.one * Mathf.Abs(2*t-1) :
-                                new Vector3(1+stretch, 1-stretch, 1);
-                            cat.anchoredPosition = warp ? (t < .5f ? start : end) : Vector2.Lerp(start, end, t);
-                            yield return null;
-                        }
-                    cat.anchoredPosition = end;
-                    cat.localScale = Vector3.one;
-                    view.Paint(to);
-                    if (Chimes.Motion || count == 0) Chimes.Play(warp ? 8 : 2 + count%5);
-                    count++;
-                    from = to;
-                }
+                Coroutine follow = null;
+                if (twinPath != null && twinPath.Count > 0)
+                    follow = StartCoroutine(Glide(view.Twin.rectTransform, before.Twin, twinPath, path.Count == 0));
+                yield return Glide(cat, before.Head, path, true);
+                if (follow != null) yield return follow;
                 Refresh();
                 if (Chimes.Motion)
                     for (float t = 0; t < 1; t += Time.unscaledDeltaTime*8)
@@ -212,6 +199,33 @@ namespace Square.Coast
             if (next.HasValue) Move(next.Value);
         }
 
+        IEnumerator Glide(RectTransform cat, int from, List<int> path, bool sound)
+        {
+            for (int i = 0; i < path.Count; i++)
+            {
+                int to = path[i];
+                var start = cat.anchoredPosition;
+                var end = view.Center(to) + Vector2.up * view.Pitch * .08f;
+                bool warp = game.Board[from] == TileType.Teleport && game.Board[to] == TileType.Teleport;
+                float duration = warp ? .16f : Mathf.Min(.105f, .4f/path.Count);
+                if (Chimes.Motion)
+                    for (float t = 0; t < 1; t += Time.unscaledDeltaTime / duration)
+                    {
+                        float stretch = .09f * Mathf.Sin(Mathf.PI*t);
+                        if (Mathf.Abs(end.y-start.y) > .1f) stretch *= -1;
+                        cat.localScale = warp ? Vector3.one * Mathf.Abs(2*t-1) :
+                            new Vector3(1+stretch, 1-stretch, 1);
+                        cat.anchoredPosition = warp ? (t < .5f ? start : end) : Vector2.Lerp(start, end, t);
+                        yield return null;
+                    }
+                cat.anchoredPosition = end;
+                cat.localScale = Vector3.one;
+                view.Paint(to);
+                if (sound && (Chimes.Motion || i == 0)) Chimes.Play(warp ? 8 : 2 + i%5);
+                from = to;
+            }
+        }
+
         RectTransform dialog;
         void Resume()
         {
@@ -228,7 +242,7 @@ namespace Square.Coast
             EventSystem.current.sendNavigationEvents = true;
             dialog = Node(transform, "Dialog", 0, 0, 665, 970);
             Pic(dialog, "panel", 0, -30, 570, 667);
-            Pic(dialog, won ? "happy" : "cat", 0, 304, 198, 198);
+            Pic(dialog, null, 0, 304, 198, 198).sprite = Wardrobe.Face(won ? Mood.Happy : Mood.Idle);
             bool last = level == Campaign.Levels.Length - 1;
             string title = !won ? "Paused" : last ? "All clear!" : game.Count == par ? "Perfect!" : "Level clear!";
             Label(dialog, title, 0, 133, 70, 520);

@@ -56,7 +56,7 @@ public sealed class InitSceneUIManager : MonoBehaviour
             float t = Time.unscaledTime;
             mascot.rectTransform.anchoredPosition = Vector2.up * (44 + 9 * Mathf.Sin(t * 2.8f));
             mascot.transform.localEulerAngles = Vector3.forward * (5 * Mathf.Sin(t * 1.8f));
-            mascot.sprite = Art(t % 3.7f < .13f ? "blink" : "cat");
+            mascot.sprite = Wardrobe.Face(t % 3.7f < .13f ? Mood.Blink : Mood.Idle);
         }
     }
 
@@ -81,11 +81,17 @@ public sealed class InitSceneUIManager : MonoBehaviour
         int cleared = Progress.Cleared;
         Island = Mathf.Min(cleared / Campaign.PerIsland, Campaign.Islands.Length - 1);
         ActionButton(page, "", "close", -269, 439, 85, 85, Quit);
+        ActionButton(page, "Skins", "shirt", 0, 439, 218, 82, () => Wardrobe.Open(this), "cream", 35);
         ActionButton(page, "", Chimes.Enabled ? "sound" : "mute", 269, 439, 85, 85, Settings);
         Pic(page, "title", 0, 280, 665, 210);
         Pic(page, "dark", 0, -65, 385, 104);
         for (int i = -1; i <= 1; i++) Pic(page, i > 0 ? "tile" : "paint", i*117, -60, 117, 77);
-        mascot = Pic(page, "cat", 0, 44, 218, 218);
+        mascot = Pic(page, null, 0, 44, 218, 218);
+        mascot.sprite = Wardrobe.Face();
+        mascot.raycastTarget = true;
+        var change = mascot.gameObject.AddComponent<Button>();
+        change.navigation = new Navigation { mode = Navigation.Mode.None };
+        change.onClick.AddListener(() => Wardrobe.Open(this));
         Pic(page, "spark", -165, 80, 68, 68);
         Pic(page, "spark", 146, 112, 54, 54);
         Pic(page, "spark", 183, 65, 32, 32);
@@ -133,6 +139,7 @@ public sealed class InitSceneUIManager : MonoBehaviour
         Page("Levels", Home);
         Island = island;
         ActionButton(page, "", "home", -264, 432, 90, 90, Home);
+        ActionButton(page, "Islands", "levels", 184, 432, 246, 90, IslandIndex);
         Pic(page, "panel", 0, 0, 600, 715);
         Label(page, $"ISLAND {island+1}", 0, 276, 31, 340);
         Label(page, Campaign.Islands[island], 0, 210, 58, 485);
@@ -163,6 +170,26 @@ public sealed class InitSceneUIManager : MonoBehaviour
         Focus(first ? first : prev);
     }
 
+    void IslandIndex()
+    {
+        Page("Island index", () => Levels(Island));
+        ActionButton(page, "", "back", -264, 437, 90, 90, () => Levels(Island));
+        Label(page, "All islands", 0, 437, 55, 400);
+        Pic(page, "panel", 0, -45, 598, 821);
+        int cleared = Progress.Cleared;
+        Button selected = null;
+        for (int i = 0; i < Campaign.Islands.Length; i++)
+        {
+            int index = i;
+            int start = i * Campaign.PerIsland;
+            string skin = cleared >= start+Campaign.PerIsland ? "mint" : cleared >= start ? "gold" : "ice";
+            var b = ActionButton(page, (i+1).ToString(), null, (i%5-2)*109, 292-i/5*95,
+                98, 86, () => Levels(index), skin, 36);
+            if (i == Island) selected = b;
+        }
+        Focus(selected);
+    }
+
     public static int Par(Board board) => Solver.Distance(board, board.Start, out _, out _);
 
     public void StartLevel(int index, string custom = null)
@@ -176,9 +203,13 @@ public sealed class InitSceneUIManager : MonoBehaviour
         session.Setup(this, index, board);
     }
 
+    WorkshopBook drafts;
     public void Workshop()
     {
-        Page("Workshop", Home);
-        page.gameObject.AddComponent<LocalWorkshop>().Open(this);
+        drafts ??= new WorkshopBook();
+        LocalWorkshop workshop = null;
+        Page("Workshop", () => workshop.Back());
+        workshop = page.gameObject.AddComponent<LocalWorkshop>();
+        workshop.Open(this, drafts);
     }
 }
